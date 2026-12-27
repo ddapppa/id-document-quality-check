@@ -1,0 +1,7 @@
+source,split,images,cut_off,found,missed,false_alarms
+clip,test,640,29,20,9,8
+clip,test_unseen,800,54,44,10,13
+clip,val,640,44,34,10,9
+photo,test,160,0,0,0,0
+photo,test_unseen,200,0,0,0,0
+photo,val,160,0,0,0,0

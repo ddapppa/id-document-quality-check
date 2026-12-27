@@ -1,0 +1,6 @@
+# Untuk menjalankan semua tes, tanpa PyTorch dan dataset.
+-r requirements.txt
+pandas==3.1.2
+psutil==7.2.2
+pytest==9.2.0
+httpx==0.29.0

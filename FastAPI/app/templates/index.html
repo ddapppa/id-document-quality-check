@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ app_name }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='css/style.css') }}">
+</head>
+<body>
+  <header>
+    <h1>Periksa foto dokumen</h1>
+    <p>Menemukan letak dokumen, meluruskannya, lalu menilai apakah fotonya layak dipakai.</p>
+  </header>
+
+  <main>
+    <section class="card" aria-label="Foto">
+      <label class="drop" id="drop">
+        <input type="file" id="photo" accept="image/jpeg,image/png,image/webp">
+        <strong>Pilih foto atau tarik ke sini</strong>
+        <span>JPEG, PNG, atau WebP, paling besar {{ max_upload_mb }} MB</span>
+      </label>
+      <div class="stage" id="stage" hidden>
+        <img id="preview" alt="Foto yang diperiksa">
+        <svg id="overlay" aria-hidden="true"><polygon id="outline"></polygon></svg>
+      </div>
+      <p class="note">Jangan unggah KTP atau dokumen asli. Pakai contoh dari dataset MIDV-2020. Foto diproses di memori dan tidak disimpan.</p>
+    </section>
+
+    <section class="card" aria-label="Hasil" aria-live="polite">
+      <p class="empty" id="empty">Hasil pemeriksaan muncul di sini.</p>
+      <div id="result" hidden>
+        <p class="verdict" id="verdict"></p>
+        <ul class="messages" id="messages"></ul>
+        <div id="details">
+          <h2>Pemeriksaan</h2>
+          <table>
+            <thead><tr><th>Masalah</th><th>Nilai</th><th>Batas</th><th>Hasil</th></tr></thead>
+            <tbody id="problems"></tbody>
+          </table>
+          <h2>Dokumen setelah diluruskan</h2>
+          <img id="document" alt="Dokumen setelah diluruskan">
+        </div>
+        <p class="note" id="timing"></p>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    Prototipe portofolio. Dilatih dengan dokumen tiruan MIDV-2020, bukan KTP Indonesia, dan belum layak untuk e-KYC sungguhan.
+  </footer>
+  <script src="{{ url_for('static', path='js/app.js') }}"></script>
+</body>
+</html>

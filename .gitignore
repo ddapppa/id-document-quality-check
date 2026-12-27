@@ -1,0 +1,51 @@
+# ============================================
+# DATASET MENTAH & HASIL OLAHAN (besar, bisa dibuat ulang dari scripts/)
+# ============================================
+data/raw/*
+data/processed/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+
+# ============================================
+# MODEL HASIL TRAINING (besar, bisa dibuat ulang dari src/modeling)
+# ============================================
+models/*
+!models/.gitkeep
+runs/
+*.pt
+*.pth
+*.onnx
+
+# Kecualikan: model kecil yang dibutuhkan agar demo FastAPI bisa jalan
+!FastAPI/app/ml/*.onnx
+
+# ============================================
+# LOG RUNTIME
+# ============================================
+*.log
+FastAPI/logs/
+
+# ============================================
+# PYTHON CACHE
+# ============================================
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+
+# ============================================
+# ENVIRONMENT & SECRETS
+# ============================================
+venv/
+.env
+
+# ============================================
+# CATATAN PRIBADI (draf LinkedIn)
+# ============================================
+docs/linkedin/
+
+# ============================================
+# EDITOR / OS
+# ============================================
+.vscode/
+.DS_Store

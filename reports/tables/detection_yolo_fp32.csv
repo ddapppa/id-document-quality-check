@@ -1,0 +1,7 @@
+source,split,images,found,mean_iou,iou_at_least_0.75,iou_at_least_0.90,median_corner_error,box_map50_95
+clip,test,640.0,1.0,0.9795,1.0,0.9938,0.0049,0.9879
+clip,test_unseen,800.0,0.9975,0.9705,0.9962,0.9825,0.0065,0.9762
+clip,val,640.0,1.0,0.9783,1.0,0.9859,0.0051,0.9883
+photo,test,160.0,1.0,0.9829,1.0,1.0,0.0047,0.994
+photo,test_unseen,200.0,1.0,0.9791,1.0,0.995,0.0055,0.9929
+photo,val,160.0,1.0,0.9829,1.0,1.0,0.0046,0.9986

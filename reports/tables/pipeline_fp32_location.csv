@@ -1,0 +1,7 @@
+source,split,images,found,iou_at_least_90,right_shape
+real_frame,test,30,30,30,24
+real_frame,test_unseen,42,42,38,35
+real_frame,val,25,25,23,22
+real_photo,test,160,160,160,157
+real_photo,test_unseen,200,200,199,193
+real_photo,val,160,160,160,157

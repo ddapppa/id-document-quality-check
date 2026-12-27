@@ -1,0 +1,10 @@
+{
+  "model_version": "fp32-b054b3a93f07-33345bd0ab82",
+  "minimum_confidence": 0.5,
+  "quality_thresholds": {
+    "blur": 0.5822915732860565,
+    "glare": 0.8497939109802246,
+    "dark": 0.5426686070859432,
+    "overexposed": 0.5217365734279156
+  }
+}

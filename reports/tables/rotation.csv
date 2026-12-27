@@ -1,0 +1,9 @@
+degrees,method,photos,found,precise,upright,backgrounds,false_alarms
+0,any_direction,160,160,160,160,160,1
+0,once,160,160,160,160,160,0
+90,any_direction,160,160,160,156,160,1
+90,once,160,14,12,0,160,0
+180,any_direction,160,160,160,61,160,1
+180,once,160,122,114,0,160,1
+270,any_direction,160,160,160,156,160,1
+270,once,160,3,2,1,160,0

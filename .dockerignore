@@ -1,0 +1,6 @@
+# Hanya berkas di bawah ini yang boleh masuk ke image.
+*
+!src
+!FastAPI
+**/__pycache__
+FastAPI/tests
