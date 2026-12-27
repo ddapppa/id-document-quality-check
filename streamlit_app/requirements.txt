@@ -1,0 +1,3 @@
+# Halaman demo. Paket API ikut dipasang karena pemeriksanya sama.
+-r ../FastAPI/requirements.txt
+streamlit==1.69.0

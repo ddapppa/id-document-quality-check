@@ -1,0 +1,16 @@
+[theme]
+base = "light"
+primaryColor = "#257de0"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f5f6f8"
+textColor = "#191919"
+
+[client]
+toolbarMode = "viewer"  # tanpa tombol untuk pengembang
+
+[browser]
+gatherUsageStats = false
+
+[server]
+address = "localhost"  # hanya bisa dibuka dari komputer ini
+showEmailPrompt = false  # orang yang mencoba demo tidak ditanyai email
