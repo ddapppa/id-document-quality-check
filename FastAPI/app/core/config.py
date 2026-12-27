@@ -10,8 +10,8 @@ APP_DIR = Path(__file__).resolve().parents[1]
 @dataclass(frozen=True)
 class Settings:
     app_name: str = "ID Document Quality Check"
-    app_version: str = "1.0.0"
-    model_dir: Path = Path(os.getenv("MODEL_DIR", APP_DIR / "ml"))  # detector.onnx, quality.onnx, dan settings.json
+    app_version: str = "1.1.0"
+    model_dir: Path = Path(os.getenv("MODEL_DIR", APP_DIR / "ml"))  # tiga model .onnx dan settings.json
     threads: int = int(os.getenv("MODEL_THREADS", "0"))          # 0 berarti semua inti CPU
     max_upload_mb: int = int(os.getenv("MAX_UPLOAD_MB", "15"))
     max_megapixels: int = int(os.getenv("MAX_MEGAPIXELS", "50"))

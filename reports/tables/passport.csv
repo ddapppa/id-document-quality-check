@@ -1,0 +1,7 @@
+split,has_code,photos,accepted,read,names_typed,correct
+test,False,100,71,0,0,0
+test,True,60,41,40,41,38
+test_unseen,False,100,71,0,0,0
+test_unseen,True,100,66,65,66,65
+val,False,100,72,0,0,0
+val,True,60,39,39,39,39

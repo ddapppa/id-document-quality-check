@@ -10,6 +10,7 @@ import pytest
 from app.core.config import Settings
 from app.main import app
 from app.services.document_service import DocumentService
+from src.config import ROOT
 from src.detector import Detection
 from src.quality import LABELS
 
@@ -31,12 +32,19 @@ class FakeQuality:
         return {label: self.problems.get(label, 0.1) for label in LABELS}
 
 
+class FakeReader:
+    """Selalu membaca paspor contoh dari standar ICAO 9303, apa pun gambarnya."""
+
+    def read(self, line, allowed):
+        return "L898902C36UTO7408122F1204159ZE184226B<<<<<10" if "0" in allowed else "P<UTOERIKSSON<<ANNA<MARIA<<<<<<<<<<<<<<<<<<<"
+
+
 @pytest.fixture
 def service():
     service = DocumentService.__new__(DocumentService)
     service.settings = Settings(max_upload_mb=1, max_megapixels=2)
     service.limits = {"model_version": "pengganti", "minimum_confidence": 0.5, "quality_thresholds": dict.fromkeys(LABELS, 0.5)}
-    service.detector, service.quality = FakeDetector(), FakeQuality()
+    service.detector, service.quality, service.reader = FakeDetector(), FakeQuality(), FakeReader()
     app.state.service = service
     return service
 
@@ -61,6 +69,13 @@ def test_problem_gives_advice(service):
     answer = send().json()
     assert not answer["accepted"] and "buram" in answer["messages"][0]
     assert [problem["name"] for problem in answer["problems"] if problem["detected"]] == ["blur"]
+
+
+def test_passport_is_only_read_from_an_accepted_photo(service):
+    assert send().json()["passport"] == {"surname": "ERIKSSON", "given_names": "ANNA MARIA", "number": "L898902C3", "nationality": "UTO",
+                                         "birth_date": "1974-08-12", "sex": "F", "expiry_date": "2012-04-15"}
+    service.quality.problems = {"glare": 0.9}
+    assert send().json()["passport"] is None
 
 
 def test_document_outside_the_photo_is_cut_off(service):
@@ -97,10 +112,22 @@ def test_page_and_health(service):
     assert client.get("/health").json()["status"] == "ok"
 
 
-@pytest.mark.skipif(not (Settings().model_dir / "settings.json").exists(), reason="model belum disalin ke FastAPI/app/ml")
+needs_models = pytest.mark.skipif(not (Settings().model_dir / "settings.json").exists(), reason="model belum disalin ke FastAPI/app/ml")
+
+
+@needs_models
 def test_real_models_load_and_see_no_document_in_an_empty_photo():
     photo = io.BytesIO()
     Image.new("RGB", (600, 800), "gray").save(photo, "JPEG")
     with TestClient(app) as client:  # dengan `with`, model yang sebenarnya ikut dimuat
         assert set(app.state.service.limits["quality_thresholds"]) == set(LABELS)
         assert client.post("/api/v1/check", files={"photo": ("kosong.jpg", photo.getvalue(), "image/jpeg")}).json()["document_found"] is False
+
+
+@needs_models
+def test_real_models_read_the_sample_passport():
+    with TestClient(app) as client:
+        answer = client.post("/api/v1/check", files={"photo": (ROOT / "data" / "samples" / "bank_3_accepted.jpg").read_bytes()}).json()
+    assert answer["accepted"] and answer["passport"] == {
+        "surname": "CELMINS", "given_names": "KRISTERS", "number": "LV4041821", "nationality": "LVA",
+        "birth_date": "2002-09-30", "sex": "M", "expiry_date": "2023-08-03"}

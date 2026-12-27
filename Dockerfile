@@ -1,4 +1,4 @@
-# Image untuk menjalankan API. Hanya berisi kode, dua model ONNX, dan paket yang diperlukan, tanpa PyTorch dan dataset.
+# Image untuk menjalankan API. Hanya berisi kode, tiga model ONNX, dan paket yang diperlukan, tanpa PyTorch dan dataset.
 FROM python:3.11-slim
 
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1

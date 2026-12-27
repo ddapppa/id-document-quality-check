@@ -13,6 +13,7 @@ from app.core.exceptions import InvalidImageError
 from app.schemas.check import CheckResponse, Problem
 from src import config
 from src.inference import OnnxDetector, OnnxQuality, check_document
+from src.passport import OnnxTextReader, read_passport
 
 ALLOWED_FORMATS = ("JPEG", "PNG", "WEBP")
 MESSAGES = {
@@ -41,6 +42,7 @@ class DocumentService:
         self.limits = json.loads((settings.model_dir / "settings.json").read_text(encoding="utf-8"))
         self.detector = OnnxDetector(settings.model_dir / "detector.onnx", settings.threads)
         self.quality = OnnxQuality(settings.model_dir / "quality.onnx", settings.threads)
+        self.reader = OnnxTextReader(settings.model_dir / "text_reader.onnx", settings.threads)
 
     def check(self, data: bytes) -> CheckResponse:
         start = time.perf_counter()
@@ -58,5 +60,6 @@ class DocumentService:
         return CheckResponse(
             document_found=True, accepted=not found, messages=[MESSAGES[name] for name in found] or ["Foto layak dipakai."],
             confidence=round(report.confidence, 4), corners=[(round(float(x), 1), round(float(y), 1)) for x, y in report.quad],
+            passport=None if found else read_passport(photo, report.quad, self.reader),
             problems=problems, document_image=base64.b64encode(encoded.tobytes()).decode("ascii"), image_size=size,
             milliseconds=(time.perf_counter() - start) * 1000)
