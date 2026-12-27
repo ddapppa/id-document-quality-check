@@ -2,13 +2,14 @@
 
 # ID Document Detection & Photo Quality Check
 
-**Finds an ID card or passport in a phone photo, straightens it, and says whether the photo has to be taken again because of glare, blur, bad light or missing edges. It placed all four corners correctly in 99% of 1,800 test images. A tuned OpenCV baseline managed 41.5%.**
+**Finds an ID card or passport in a phone photo, straightens it, and says whether the photo has to be taken again because of glare, blur, bad light or missing edges. From a good passport photo it also reads the data, so the customer only has to check it. All four corners were in the right place in 99% of 1,800 test images. A tuned OpenCV baseline managed 41.5%.**
 
 ![Python](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)
 ![PyTorch](https://img.shields.io/badge/PyTorch-2.14-EE4C2C?logo=pytorch&logoColor=white)
 ![YOLO26](https://img.shields.io/badge/YOLO26-pose-0B23A9)
 ![ONNX Runtime](https://img.shields.io/badge/ONNX%20Runtime-CPU-005CED?logo=onnx&logoColor=white)
-![FastAPI](https://img.shields.io/badge/FastAPI-app-009688?logo=fastapi&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-API-009688?logo=fastapi&logoColor=white)
+![Streamlit](https://img.shields.io/badge/Streamlit-demo-FF4B4B?logo=streamlit&logoColor=white)
 [![tests](https://github.com/ddapppa/id-document-quality-check/actions/workflows/tests.yml/badge.svg)](https://github.com/ddapppa/id-document-quality-check/actions/workflows/tests.yml)
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL%20v3-blue.svg)](LICENSE)
 [![LinkedIn](https://img.shields.io/badge/LinkedIn-Daffa%20Nayottama-0A66C2?logo=linkedin&logoColor=white)](https://www.linkedin.com/in/daffanayottama/)
@@ -16,8 +17,8 @@
 </div>
 
 <div align="center">
-<img src="reports/figures/demo.gif" alt="Demo: a good photo is accepted, a passport with glare and a card cut off at the edge are rejected with a tip, and a document lying sideways is found and straightened" width="90%">
-<br><sub>Local demo in Indonesian with test photos: accepted → glare, take it again → cut off, step back → lying sideways, but still found and straightened. All documents are mock-ups from the MIDV-2020 dataset, with computer-generated faces.</sub>
+<img src="reports/figures/demo.gif" alt="Demo of a simulated bank app: the first passport photo is cut off and the second has glare, so both have to be taken again. The third is accepted, the form is filled in from the passport, and the customer corrects the surname" width="90%">
+<br><sub>Local demo in Indonesian, a simulated bank app: cut off → glare → accepted → the form is filled in from the passport → the customer corrects the surname, and the change is marked for a second check. The passport is a mock-up from the MIDV-2020 dataset, with a computer-generated face.</sub>
 </div>
 
 ---
@@ -26,9 +27,10 @@
 
 - **Corners in the right place in 99.5% of the test images** (796 of 800), and in **98.5%** (985 of 1,000) for two document types the model had never seen. The OpenCV baseline reaches 41.5% in both groups.
 - **82 of 83 bad photos rejected, and only 1 of 221 good ones.** Between the two are 56 borderline photos, most of them a little dark. The app is strict and rejects half of those as well.
+- **Passport data completely right in 103 of 107 accepted test photos.** Two names had a mistake and two passports were not read. That is why the customer checks the form, and every change is marked ([details](#reading-the-passport-data)).
 - **A high score hid a blind spot.** Documents lying sideways were almost never found, although the test score was 99.5%. The failures gave it away, and it was fixed without new training ([details](#5-what-nearly-went-wrong)).
 - **INT8 was not worth it on this CPU.** The files are three times smaller, but the models are hardly faster and the corners less exact. The app uses the original FP32 models.
-- **Light enough for a normal computer:** 16 MB of models and about 0.2 seconds per 9-megapixel photo on two CPU cores. No GPU needed.
+- **Light enough for a normal computer:** 27 MB of models, and 0.2 to 0.45 seconds per 9-megapixel photo on two CPU cores. No GPU needed.
 
 This is a portfolio prototype, **not a system for real identity checks (e-KYC)**. It has only seen mock-ups of foreign documents, not Indonesian ID cards (KTP).
 
@@ -38,12 +40,13 @@ This is a portfolio prototype, **not a system for real identity checks (e-KYC)**
 
 People who open an account online photograph their own ID card. If the photo is blurred, dark or cropped and nobody notices until it has been sent, they have to start again. This project checks the photo right away: where is the document, is it complete, and can it be read?
 
-Four questions:
+Five questions:
 
 1. How exactly can a model find the document and its four corners?
 2. How well does it recognise each quality problem?
 3. How fast is it on a CPU, and what does INT8 quantization cost?
 4. Does it still work on document types it has never seen?
+5. Can it fill in the customer's form from a passport? (added after the first four had been answered)
 
 ## 2. Data
 
@@ -59,8 +62,9 @@ Four questions:
 - **No document appears in two parts.** The photo and the video show the same document, so the data is split by document number and not by file.
 - **Quality problems for training are mostly artificial:** blur, glare, darkness and overexposure are added to clean photos. 314 real photos and frames from the training part were added later, because the model still missed some real glare and called some readable frames blurred.
 - **Quality is tested on real photos and frames.** Their labels for blur, glare and overexposure come from an **AI assistant (Claude) that looked at the images, not from a human**. "Too dark" is calculated by comparing the light with normal photos of the same document type. Doubtful images were left out of the scores.
+- **The text on the documents is not part of the downloaded files.** To check the passport reader, the AI assistant typed the names and the sex from the pictures of 146 passports. No human has checked these either.
 
-The dataset is not included in this repository. Only the quality labels, four sample photos and some pictures in the notebooks are.
+The dataset is not included in this repository. Only the labels, seven sample photos and some pictures in the figures and notebooks are.
 
 ## 3. How It Works
 
@@ -83,18 +87,25 @@ blur, glare, darkness, overexposure            │
         └──────────────────┬───────────────────┘
                            ▼
    Accepted, or "take it again" with the reason and a tip
+                           │ accepted
+                           ▼
+   PP-OCRv4 reads the code lines of a passport and
+   fills in the form, which the customer then checks
 ```
 
 | Model | Task | Training on an RTX 3060 | File |
 |---|---|---|---|
 | YOLO26n-pose | One box and four corner points | 60 epochs, about half an hour | 10.2 MB |
 | MobileNetV3-Small | Four yes/no questions about the straightened document | 15 epochs, about 8 minutes | 6.1 MB |
+| PP-OCRv4, text recognition part | Reads the code lines of a passport | None, used as it is | 10.9 MB |
 
-Both start from pretrained weights and are exported to ONNX, so the app needs neither PyTorch nor a GPU.
+The first two start from pretrained weights. All three run as ONNX models, so the app needs neither PyTorch nor a GPU.
+
+**Why the code lines?** International passports have two lines of 44 characters at the bottom, made for machines (the machine-readable zone, or MRZ). They contain check digits for the number, the birth date and the expiry date. If one of them does not match, the app leaves the form empty instead of showing wrong data. Names have no check digit, and they lose their accents: CELMIŅŠ is printed as CELMINS. So the customer sees every field and can correct it, and whatever differs from the passport is marked for a second check.
 
 ## 4. Results
 
-All choices were made on training and validation data. Both models were measured on the test data only once, on 27 December 2026, after all their settings had been fixed. The OpenCV baseline had been measured there before, with settings chosen on training data.
+All choices were made on training and validation data. Both models were measured on the test data only once, on 27 December 2026, after all their settings had been fixed. The OpenCV baseline had been measured there before, with settings chosen on training data. The passport reader was added later that day and was also measured there only once, after its code had been fixed.
 
 ### Finding the document
 
@@ -143,16 +154,30 @@ The app is strict about light. With roughly half the normal light a photo is usu
 
 Blur is judged on video frames, because none of the test photos is really blurred. With the corners from YOLO, 37 of the 45 blurred frames are found and 2 of the 27 readable ones are rejected.
 
+### Reading the passport data
+
+The app reads a passport only after its photo has been accepted. *Everything right* means that the names, the sex and the nationality are the same as in the picture, and that the number and both dates match their check digits.
+
+| Test photos of passports with code lines | Photos | Accepted | Read | Everything right |
+|---|---|---|---|---|
+| Known types (Greek, Latvian, Serbian) | 60 | 41 | 40 | **38** |
+| New type (Azerbaijani) | 100 | 66 | 65 | **65** |
+| Together | 160 | 107 | 105 | **103 (96% of the accepted ones)** |
+
+- **Two mistakes in names:** ORA instead of ZORA, and KAPETANAKI KANDRONIKI in one field instead of KAPETANAKI and ANDRONIKI.
+- **Two passports not read:** in one photo a blade of grass covers a digit, the other is slightly blurred. The form stays empty, and the customer types the data.
+- **Nothing read where there is nothing to read:** the test data also has 142 accepted photos of documents without code lines, and none of them was taken for a passport.
+
 ### FP32 or INT8?
 
 | | **FP32, used in the app** | INT8 |
 |---|---|---|
-| Size of both models | 16.3 MB | 5.2 MB |
+| Size of both trained models | 16.3 MB | 5.2 MB |
 | Model time per photo, 1 CPU core | 68 ms | 63 ms |
 | Model time per photo, 2 CPU cores | 38 ms | 39 ms |
 | Correct corners (of 1,800) | 1,781 | 1,773 |
 
-The quality decisions on all clearly labelled real test images are identical. The times are from a Ryzen 5 5600, which lacks the VNNI instructions that speed up INT8, so another CPU may favour INT8. A complete API request with a 9-megapixel photo takes 206 ms on two cores (median).
+The quality decisions on all clearly labelled real test images are identical. The times are from a Ryzen 5 5600, which lacks the VNNI instructions that speed up INT8, so another CPU may favour INT8. A complete API request with a 9-megapixel photo takes 0.19 seconds on two cores if the photo is rejected, 0.37 seconds if it is accepted but has no code lines, and 0.45 seconds if a passport is read (medians).
 
 ## 5. What Nearly Went Wrong
 
@@ -165,7 +190,7 @@ The quality decisions on all clearly labelled real test images are identical. Th
 | Upside down | 122 | 160 |
 | Turned by 270° | 3 | 160 |
 
-When YOLO is less than 90% sure, the app now also tries the photo in the other three positions. The price is one false alarm on 160 empty backgrounds instead of none. This was added after the test data had been opened, so **the results in section 4 are without it**.
+When YOLO is less than 90% sure, the app now also tries the photo in the other three positions. The price is one false alarm on 160 empty backgrounds instead of none. This was added after the test data had been opened, so **the results in section 4 are without it**, except those for the passport data.
 
 **2. Labels that pointed to the wrong place.** One of the two phones stores its photos sideways, with a note (EXIF) on how to turn them. The corner labels belong to the turned photo. Without following the note, label and document typically overlap by only 9% in half of the photos, and no error message appears.
 
@@ -177,10 +202,15 @@ When YOLO is less than 90% sure, the app now also tries the photo in the other t
 
 ## 6. App
 
-| Endpoint | Purpose |
+The same check can be used in two ways:
+
+- **Demo page (Streamlit, in Indonesian):** a simulated bank app, with the customer's phone on the left and the work of the system on the right. A second tab is for trying the sample photos or uploading another one.
+- **API (FastAPI):** for other programs, such as the mobile app of a bank.
+
+| Endpoint of the API | Purpose |
 |---|---|
-| `GET /` | Web page (in Indonesian): choose a photo, see the outline, the decision and the straightened document |
-| `POST /api/v1/check` | The same check for other programs |
+| `POST /api/v1/check` | Checks a photo |
+| `GET /` | Simple web page (in Indonesian) for trying the API |
 | `GET /health` | Status and model version |
 | `GET /docs` | Description of the API |
 
@@ -197,24 +227,26 @@ Shortened answer for this sample photo, a passport with a strong reflection:
   "messages": ["Ada pantulan cahaya. Ubah sudut HP atau jauhi lampu."],
   "confidence": 0.9772,
   "corners": [[116.6, 726.3], [915.4, 686.1], [960.3, 1271.0], [46.8, 1282.0]],
-  "problems": [{"name": "glare", "score": 1.0, "limit": 0.8498, "detected": true}]
+  "problems": [{"name": "glare", "score": 1.0, "limit": 0.8498, "detected": true}],
+  "passport": null
 }
 ```
 
-The message means "There is a reflection. Change the angle of the phone or move away from the lamp."
+The message means "There is a reflection. Change the angle of the phone or move away from the lamp." When a passport is accepted and read, `passport` contains the surname, given names, number, nationality, birth date, sex and expiry date.
 
 - **Privacy:** photos are processed in memory and never stored.
 - **Limits:** JPEG, PNG or WebP, up to 15 MB and 50 megapixels.
-- **Tests:** 79 in total. GitHub Actions runs 72 of them on every push, including one with the real models. The other 7 need PyTorch or the ONNX tools and run locally. GitHub Actions also builds the Docker image and checks two sample photos with it.
+- **Tests:** 130 in total. GitHub Actions runs 123 of them on every push, including five with the real models. The other 7 need PyTorch or the ONNX tools and run locally. GitHub Actions also builds the Docker image and checks three sample photos with it.
 
 ## 7. Limitations
 
 - **Never tested on Indonesian ID cards.** The dataset has none, and real ones were deliberately not used, for privacy reasons.
 - **Same places, same phones.** The test photos were taken in the same places and with the same two phones as the training photos. Elsewhere the results will probably be lower.
 - **Few real examples of bad photos in the test data:** 36 with glare, 47 dark ones and 45 blurred frames. No human has checked these labels yet.
+- **Only passports with code lines can be read.** ID cards cannot, and the names come without accents.
 - **Still difficult:** steep angles, documents that are only slightly cut off, and blur on one side only.
-- **Upside-down documents** are found and judged correctly, but in 99 of 160 cases the straightened picture stays upside down.
-- **It judges the photo, not the document.** It does not read the text and does not detect forgeries.
+- **Upside-down documents** are found and judged correctly, but in 99 of 160 cases the straightened picture stays upside down. Of 39 accepted validation passports turned this way, 26 were read, all of them correctly. For the other 13 the form stays empty.
+- **It does not check whether a document is real.** It judges the photo and reads what is printed, but it does not detect forgeries or compare faces.
 
 ## 8. Project Structure
 
@@ -226,13 +258,15 @@ The message means "There is a reflection. Change the angle of the phone or move 
 │   ├── geometry.py           # Overlap, corner error, straightening
 │   ├── degrade.py            # Artificial blur, glare, darkness and overexposure
 │   ├── inference.py          # The whole check with ONNX models, used by the app
+│   ├── passport.py           # Reads the code lines of a passport
 │   ├── guard.py              # Logs RAM and GPU temperature, stops heavy jobs safely
 │   ├── modeling/             # Training of both models
 │   └── ...                   # Scoring, quality measurements, charts
 ├── scripts/              # Prepare the data, evaluate, export to ONNX, draw the figures
-├── FastAPI/              # App: API, web page, ONNX models and tests
-├── tests/                # Tests for src/ and scripts/, no dataset needed
-├── data/                 # Quality labels and four sample photos, not the dataset itself
+├── streamlit_app/        # Demo: simulated bank app
+├── FastAPI/              # API, simple web page, ONNX models and tests
+├── tests/                # Tests for src/, scripts/ and the demo, no dataset needed
+├── data/                 # Labels and seven sample photos, not the dataset itself
 ├── reports/              # Result tables and figures
 ├── Dockerfile, compose.yaml
 └── .github/workflows/    # Runs the tests and the Docker image on every push
@@ -247,13 +281,18 @@ The models are included, so the dataset is not needed. With Python 3.11:
 ```bash
 git clone https://github.com/ddapppa/id-document-quality-check.git
 cd id-document-quality-check
+pip install -r streamlit_app/requirements.txt
+python -m streamlit run streamlit_app/demo.py
+```
+
+The demo runs at http://localhost:8501. **Please do not use photos of real ID documents.** Seven sample photos are in [`data/samples`](data/samples).
+
+The API runs at http://127.0.0.1:8000, either with Docker (`docker compose up`) or with Python:
+
+```bash
 pip install -r FastAPI/requirements.txt
 python -m uvicorn app.main:app --app-dir FastAPI
 ```
-
-Or with Docker: `docker compose up`.
-
-The app opens at http://127.0.0.1:8000. **Please do not use photos of real ID documents.** Four sample photos are in [`data/samples`](data/samples).
 
 ### The experiments
 
@@ -287,13 +326,13 @@ python -m scripts.prepare_api_models
 
 The evaluation scripts use validation data only. The option `--final` adds the test data.
 
-The other numbers and pictures come from `scripts.evaluate_quality_baseline` (simple rule), `scripts.evaluate_rotation` (turned photos), `scripts.measure_speed` and `scripts.build_readme_figures`.
+The other numbers and pictures come from `scripts.evaluate_passport` (passport data), `scripts.evaluate_quality_baseline` (simple rule), `scripts.evaluate_rotation` (turned photos), `scripts.measure_speed` and `scripts.build_readme_figures`.
 
-To run the tests: `python -m pytest`.
+To run the tests, also install `FastAPI/requirements-dev.txt` and `streamlit_app/requirements.txt`, then run `python -m pytest`.
 
 ## 10. Tech Stack
 
-Python · PyTorch · Ultralytics YOLO26 · MobileNetV3 (torchvision) · OpenCV · ONNX Runtime · FastAPI · pandas · matplotlib · pytest · Docker · GitHub Actions
+Python · PyTorch · Ultralytics YOLO26 · MobileNetV3 (torchvision) · PP-OCRv4 · OpenCV · ONNX Runtime · FastAPI · Streamlit · pandas · matplotlib · pytest · Docker · GitHub Actions
 
 ## 11. Further Reading (Indonesian)
 
@@ -304,7 +343,8 @@ Python · PyTorch · Ultralytics YOLO26 · MobileNetV3 (torchvision) · OpenCV �
 
 ## License and Credits
 
-- **Code and models:** [AGPL-3.0](LICENSE), the license of Ultralytics YOLO, on which the detector is built.
+- **Code and the two trained models:** [AGPL-3.0](LICENSE), the license of Ultralytics YOLO, on which the detector is built.
+- **Text model:** `text_reader.onnx` is the recognition model of PP-OCRv4 from [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR), in the ONNX version of [RapidOCR](https://github.com/RapidAI/RapidOCR). It is unchanged and stays under [Apache-2.0](FastAPI/app/ml/text_reader.LICENSE.txt).
 - **Pictures of documents** in the figures, notebooks and sample photos come from MIDV-2020 and stay under [CC BY-SA 2.5](https://creativecommons.org/licenses/by-sa/2.5/). They were cropped, straightened and annotated for this project. The faces are from [Generated Photos](https://generated.photos/).
 - **Dataset:** Bulatov K.B., Emelianova E.V., Tropin D.V., Skoryukina N.S., Chernyshova Y.S., Sheshkus A.V., Usilin S.A., Ming Z., Burie J.-C., Luqman M.M., Arlazarov V.V. *MIDV-2020: a comprehensive benchmark dataset for identity document analysis.* Computer Optics 2022; 46(2): 252-270. [DOI: 10.18287/2412-6179-CO-1006](https://doi.org/10.18287/2412-6179-CO-1006)
 
