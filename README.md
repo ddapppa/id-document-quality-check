@@ -17,8 +17,11 @@
 </div>
 
 <div align="center">
-<img src="reports/figures/demo.gif" alt="Demo of a simulated bank app: the first passport photo is cut off and the second has glare, so both have to be taken again. The third is accepted, the form is filled in from the passport, and the customer corrects the surname" width="90%">
-<br><sub>Local demo in Indonesian, a simulated bank app: cut off → glare → accepted → the form is filled in from the passport → the customer corrects the surname, and the change is marked for a second check. The passport is a mock-up from the MIDV-2020 dataset, with a computer-generated face.</sub>
+
+https://github.com/user-attachments/assets/23aa46dc-294b-4852-ac98-556a11cb31a6
+
+<sub>Local demo in Indonesian, a simulated bank app: cut off → glare → accepted → the form is filled in from the passport → the customer corrects the surname, and the change is marked for a second check → a sideways photo is still found. The passport is a mock-up from the MIDV-2020 dataset, with a computer-generated face.</sub>
+
 </div>
 
 ---
