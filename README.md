@@ -18,9 +18,9 @@
 
 <div align="center">
 
-https://github.com/user-attachments/assets/23aa46dc-294b-4852-ac98-556a11cb31a6
+https://github.com/user-attachments/assets/4a1c5c81-27f4-4553-8d7d-da57f4f91b09
 
-<sub>Local demo in Indonesian, a simulated bank app: cut off → glare → accepted → the form is filled in from the passport → the customer corrects the surname, and the change is marked for a second check → a sideways photo is still found. The passport is a mock-up from the MIDV-2020 dataset, with a computer-generated face.</sub>
+<sub>Local demo in Indonesian with an English narrator, a simulated bank app: cut off → glare → accepted → the form is filled in from the passport → the customer corrects the surname, and the change is marked for a second check → a sideways photo is still found. The passport is a mock-up from the MIDV-2020 dataset, with a computer-generated face.</sub>
 
 </div>
 
